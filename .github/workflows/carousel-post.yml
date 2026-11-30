@@ -1,0 +1,67 @@
+name: 캐러셀 올리기 (낮 12시)
+
+# 다른 프로그램이 만들어 둔 이미지(reposts/<날짜>/01~08.jpg + caption.txt)를 reposts/plan.json 의 날짜에 맞춰 올린다.
+# - 예약 실행은 publish 모드로 돌지만, reposts/plan.json 의 "armed" 가 true 가 아니면 아무것도 올리지 않는다.
+# - Actions 탭의 Run workflow 에서 mode=test 로 돌리면 컨테이너만 만들고 게시하지 않는다(API가 이미지를 받는지 확인).
+
+on:
+  schedule:
+    # 매일 한국 시간 11:20 (GitHub는 UTC 기준이라 02:20). GitHub 예약 실행은 보통 40~60분 늦게 돌아
+    # 실제 게시는 12:00 전후가 된다. 릴스(21:00)보다 앞.
+    - cron: "20 2 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test = 컨테이너만 만들고 게시 안 함 / publish = 실제 게시(armed 가 true 일 때만)"
+        type: choice
+        options:
+          - test
+          - publish
+        default: test
+      date:
+        description: "올릴 날짜 (YYYY-MM-DD). 비우면 오늘(한국 시간)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: carousel-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 날짜·모드·이미지 주소 정하기
+        run: |
+          DATE="${{ github.event.inputs.date }}"
+          if [ -z "$DATE" ]; then DATE="$(TZ=Asia/Seoul date +%F)"; fi
+          echo "POST_DATE=$DATE" >> "$GITHUB_ENV"
+          echo "CAROUSEL_MODE=${{ github.event.inputs.mode || 'publish' }}" >> "$GITHUB_ENV"
+          echo "IMAGE_BASE_URL=https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}" >> "$GITHUB_ENV"
+
+      - name: 캐러셀 올리기
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: node src/run.js carousel
+
+      - name: 기록 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reposts
+          git diff --cached --quiet || git commit -m "carousel: ${POST_DATE} (${CAROUSEL_MODE})"
+          git push

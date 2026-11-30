@@ -86,9 +86,11 @@ async function waitUntilReady(base, containerId, token) {
  * @param imageUrls 공개 접근 가능한 JPEG 주소들 (1장이면 단일 게시물, 2장 이상이면 캐러셀)
  * @param caption   캡션 (해시태그 포함)
  * @param handle    올릴 계정 아이디 (예: "@my_account"). 토큰의 계정과 같은지 확인한다.
- * @returns { id, permalink }
+ * @param publish   false 이면 컨테이너(업로드 준비물)만 만들고 게시하지 않는다. 시험용.
+ *                  게시하지 않은 컨테이너는 프로필에 보이지 않고 24시간 뒤 메타 서버에서 사라진다.
+ * @returns publish=true: { id, permalink } / publish=false: { containerId, published: false }
  */
-export async function publishToInstagram({ imageUrls, caption, handle }) {
+export async function publishToInstagram({ imageUrls, caption, handle, publish = true }) {
   const token = process.env.IG_ACCESS_TOKEN;
   if (!token) throw new Error("IG_ACCESS_TOKEN 환경 변수가 필요합니다.");
   if (imageUrls.length === 0 || imageUrls.length > 20) {
@@ -128,6 +130,8 @@ export async function publishToInstagram({ imageUrls, caption, handle }) {
   }
 
   await waitUntilReady(base, creationId, token);
+  if (!publish) return { containerId: creationId, published: false };
+
   const published = await api(base, `${userId}/media_publish`, {
     method: "POST",
     token,
