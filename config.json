@@ -3,6 +3,12 @@
     "name": "생기부 엔트로피",
     "handle": "@official.entropylab"
   },
+  "carousel": {
+    "theme": "navy",
+    "height": 1440,
+    "inputDir": "C:\\shorts-auto\\input\\캐러셀",
+    "outputDir": "C:\\shorts-auto\\output\\캐러셀"
+  },
   "cta": {
     "enabled": true,
     "keyword": "입시",
@@ -20,9 +26,9 @@
       "대필, 허위·과장 기재처럼 규정에 어긋나는 방법은 권하지 않는다.",
       "'생기부 엔트로피'의 구성, 가격, 효과처럼 알려지지 않은 상품 정보를 지어내지 않는다. 상품 언급 없이 정보 자체로 도움이 되는 글을 쓴다."
     ],
-    "series": ["세특 설계", "탐구 주제", "계열별 전략", "생기부 진단", "학종 기초"],
+    "series": ["세특 설계", "탐구 주제", "계열별 전략", "기록 점검", "학종 기초"],
     "detailSlides": 4,
-    "fixedHashtags": ["#생기부", "#세특", "#학생부종합전형", "#생기부엔트로피"]
+    "fixedHashtags": ["#입시", "#세특", "#학종", "#생기부", "#생기부엔트로피"]
   },
   "theme": {
     "accent": "#ff8fb1",
@@ -46,7 +52,7 @@
         "coverTo": "#e8f1fa",
         "coverGlow": "#d2f3e4"
       },
-      "생기부 진단": {
+      "기록 점검": {
         "accent": "#a78bfa",
         "accentSoft": "#dfd5ff",
         "coverFrom": "#f0ebff",
