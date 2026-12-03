@@ -1,0 +1,65 @@
+name: 캐러셀 재게시 12-05 (일회성)
+
+# T-0089 (2026-12-03 대표 승인): 12/1 보관 캐러셀(reposts/2026-12-01)을 12/5(토) 10:00 에 짝으로 재게시한다.
+# 정기 워크플로(carousel-post.yml)는 09:00 에 시작해 12:00 까지 기다리며 concurrency 줄을 잡고 있어,
+# 그 워크플로로 10:00 에 손 실행을 넣으면 12:00 정기 게시가 끝날 때까지 밀린다(2026-12-03 시험에서 확인).
+# 그래서 이 일회성 워크플로는 줄을 따로 쓴다. 손 실행(workflow_dispatch)만 있고 예약 실행은 없다.
+# 정기 워크플로·plan.json·armed 는 건드리지 않는다. 12/5 이후 지워도 된다.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test = 컨테이너만 만들고 게시 안 함 / publish = 실제 게시(armed 가 true 일 때만)"
+        type: choice
+        options:
+          - test
+          - publish
+        default: test
+
+permissions:
+  contents: write
+
+concurrency:
+  group: carousel-repost-1205
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 날짜·모드·이미지 주소 정하기
+        run: |
+          echo "POST_DATE=2026-12-01" >> "$GITHUB_ENV"
+          echo "CAROUSEL_MODE=${{ github.event.inputs.mode }}" >> "$GITHUB_ENV"
+          echo "IMAGE_BASE_URL=https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "올릴 날짜 2026-12-01(재게시), 모드 ${{ github.event.inputs.mode }}, 커밋 $(git rev-parse --short HEAD), 지금 $(TZ=Asia/Seoul date '+%F %H:%M') KST"
+
+      - name: 캐러셀 올리기
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: node src/run.js carousel
+
+      - name: 기록 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reposts
+          if git diff --cached --quiet; then echo "저장할 기록 없음"; exit 0; fi
+          git commit -m "carousel: 2026-12-01 재게시 (${CAROUSEL_MODE})"
+          git pull --rebase origin main
+          git push
